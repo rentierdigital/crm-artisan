@@ -48,6 +48,7 @@ export default function ClientsPage() {
       const { data, error: fetchError } = await supabase
         .from("clients")
         .select("*")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
 
       if (fetchError) throw fetchError;

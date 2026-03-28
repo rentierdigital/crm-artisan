@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import type { Client } from "@/types/database";
+import { validateEmail } from "@/lib/validation";
 
 type ClientFormData = {
   name: string;
@@ -18,11 +19,6 @@ type ClientFormModalProps = {
   onSave: (data: ClientFormData) => Promise<void>;
   onClose: () => void;
 };
-
-function validateEmail(email: string): boolean {
-  if (!email) return true; // optional field
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
 
 export default function ClientFormModal({
   client,

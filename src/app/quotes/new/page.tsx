@@ -55,19 +55,21 @@ function NewQuoteContent() {
   const fetchData = useCallback(async () => {
     setIsLoadingData(true);
     try {
-      // Fetch job sites with client names
+      // Fetch job sites with client names (only current user's)
       const { data: jsData, error: jsError } = await supabase
         .from("job_sites")
         .select("*, client:clients(name)")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
 
       if (jsError) throw jsError;
       setJobSites(jsData ?? []);
 
-      // Generate next quote number
+      // Generate next quote number (scoped to current user)
       const { data: lastQuote } = await supabase
         .from("quotes")
         .select("quote_number")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false })
         .limit(1);
 

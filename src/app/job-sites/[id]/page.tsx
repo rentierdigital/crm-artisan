@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { JobSite, Quote, QuoteItem } from "@/types/database";
 import Toast from "@/components/Toast";
 
@@ -41,6 +42,7 @@ export default function JobSiteDetailPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const { user } = useAuth();
 
   const [jobSite, setJobSite] = useState<JobSite | null>(null);
   const [quotes, setQuotes] = useState<QuoteWithItems[]>([]);
@@ -57,6 +59,7 @@ export default function JobSiteDetailPage({
         .from("job_sites")
         .select("*, client:clients(*)")
         .eq("id", id)
+        .eq("user_id", user?.id ?? "")
         .single();
 
       if (jsError) throw jsError;
@@ -66,6 +69,7 @@ export default function JobSiteDetailPage({
         .from("quotes")
         .select("*, items:quote_items(*)")
         .eq("job_site_id", id)
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
 
       if (quotesError) throw quotesError;

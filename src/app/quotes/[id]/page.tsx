@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, use } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { Quote, QuoteItem } from "@/types/database";
 import { generateQuotePdf } from "@/lib/generateQuotePdf";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -79,6 +80,7 @@ export default function QuoteDetailPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const { user } = useAuth();
 
   const [quote, setQuote] = useState<QuoteWithDetails | null>(null);
   const [lines, setLines] = useState<LineItem[]>([]);
@@ -106,6 +108,7 @@ export default function QuoteDetailPage({
           "*, items:quote_items(*), job_site:job_sites(title, address, client:clients(name, address))"
         )
         .eq("id", id)
+        .eq("user_id", user?.id ?? "")
         .single();
 
       if (fetchError) throw fetchError;

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { Quote, QuoteItem } from "@/types/database";
 
 type QuoteWithDetails = Quote & {
@@ -30,6 +31,7 @@ function formatCurrency(amount: number): string {
 
 export default function QuotesPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [quotes, setQuotes] = useState<QuoteWithDetails[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export default function QuotesPage() {
       const { data, error: fetchError } = await supabase
         .from("quotes")
         .select("*, items:quote_items(*), job_site:job_sites(title, client:clients(name))")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
 
       if (fetchError) throw fetchError;
