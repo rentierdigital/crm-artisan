@@ -4,9 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
 import type { Client, JobSite } from "@/types/database";
 import JobSiteFormModal from "@/components/JobSiteFormModal";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import UpgradePrompt from "@/components/UpgradePrompt";
 import Toast from "@/components/Toast";
 
 type ToastState = {
@@ -22,8 +24,11 @@ const statusConfig = {
   completed: { label: "Completed", bg: "bg-green-50", text: "text-green-700", dot: "bg-green-400" },
 };
 
+const FREE_TIER_LIMIT = 5;
+
 export default function JobSitesPage() {
   const { user } = useAuth();
+  const { isPremium } = useSubscription();
   const [jobSites, setJobSites] = useState<JobSite[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,6 +42,9 @@ export default function JobSitesPage() {
   // Delete state
   const [deletingJobSite, setDeletingJobSite] = useState<JobSite | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Upgrade prompt state
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
 
   // Toast state
   const [toast, setToast] = useState<ToastState>(null);
@@ -155,6 +163,16 @@ export default function JobSitesPage() {
   }
 
   function openCreateModal() {
+    // Check free tier limit: count active job sites (planned + in_progress)
+    if (!isPremium) {
+      const activeCount = jobSites.filter(
+        (js) => js.status === "planned" || js.status === "in_progress"
+      ).length;
+      if (activeCount >= FREE_TIER_LIMIT) {
+        setShowUpgradePrompt(true);
+        return;
+      }
+    }
     setEditingJobSite(null);
     setShowFormModal(true);
   }
@@ -479,6 +497,11 @@ export default function JobSitesPage() {
           onCancel={() => setDeletingJobSite(null)}
           isLoading={isDeleting}
         />
+      )}
+
+      {/* Upgrade prompt */}
+      {showUpgradePrompt && (
+        <UpgradePrompt onClose={() => setShowUpgradePrompt(false)} />
       )}
 
       {/* Toast notifications */}

@@ -45,3 +45,13 @@ export type QuoteItem = {
   unit_price: number;
   created_at: string;
 };
+
+export type SubscriptionStatus = 'free' | 'active' | 'past_due' | 'cancelled';
+
+export type Profile = {
+  id: string;
+  subscription_status: SubscriptionStatus;
+  stripe_customer_id: string | null;
+  created_at: string;
+  updated_at: string;
+};

@@ -41,6 +41,12 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/signup";
+  const isApiWebhook = pathname.startsWith("/api/webhooks/");
+
+  // Webhook routes don't need auth — Stripe sends requests directly
+  if (isApiWebhook) {
+    return supabaseResponse;
+  }
 
   // Not authenticated and not on an auth page → redirect to /login
   if (!user && !isAuthPage) {
