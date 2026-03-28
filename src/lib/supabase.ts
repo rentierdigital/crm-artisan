@@ -1,17 +1,18 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-// Create a real client if credentials are available.
-// Otherwise, create a placeholder that will fail gracefully at query time.
+export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey);
+
 function createSupabaseClient(): SupabaseClient {
   if (supabaseUrl && supabaseAnonKey) {
-    return createClient(supabaseUrl, supabaseAnonKey);
+    return createBrowserClient(supabaseUrl, supabaseAnonKey);
   }
 
-  // Return a client with a dummy URL so the app compiles without credentials.
-  // Every query will fail with a network error, which the UI handles gracefully.
+  // Fallback for build time when env vars aren't available.
+  // Queries will fail at runtime, which the UI handles gracefully.
   return createClient(
     "https://placeholder.supabase.co",
     "placeholder-key"
@@ -19,5 +20,3 @@ function createSupabaseClient(): SupabaseClient {
 }
 
 export const supabase = createSupabaseClient();
-
-export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey);

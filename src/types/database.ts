@@ -1,5 +1,6 @@
 export type Client = {
   id: string;
+  user_id?: string;
   name: string;
   phone: string | null;
   email: string | null;
@@ -11,6 +12,7 @@ export type Client = {
 
 export type JobSite = {
   id: string;
+  user_id?: string;
   client_id: string;
   title: string;
   address: string | null;
@@ -25,6 +27,7 @@ export type JobSite = {
 
 export type Quote = {
   id: string;
+  user_id?: string;
   quote_number: string;
   job_site_id: string;
   date: string;

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { Client, JobSite } from "@/types/database";
 import JobSiteFormModal from "@/components/JobSiteFormModal";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -22,6 +23,7 @@ const statusConfig = {
 };
 
 export default function JobSitesPage() {
+  const { user } = useAuth();
   const [jobSites, setJobSites] = useState<JobSite[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -111,7 +113,7 @@ export default function JobSitesPage() {
     } else {
       const { error: insertError } = await supabase
         .from("job_sites")
-        .insert(payload);
+        .insert({ ...payload, ...(user ? { user_id: user.id } : {}) });
 
       if (insertError) throw insertError;
 

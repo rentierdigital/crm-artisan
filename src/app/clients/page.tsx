@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { Client } from "@/types/database";
 import ClientFormModal from "@/components/ClientFormModal";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -22,6 +23,7 @@ function extractCity(address: string | null): string {
 }
 
 export default function ClientsPage() {
+  const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export default function ClientsPage() {
     };
 
     if (editingClient) {
-      // Update
+      // Update — only if owned by current user
       const { error: updateError } = await supabase
         .from("clients")
         .update({ ...payload, updated_at: new Date().toISOString() })
@@ -95,10 +97,10 @@ export default function ClientsPage() {
 
       setToast({ message: "Client updated successfully", type: "success" });
     } else {
-      // Create
+      // Create — attach user_id
       const { error: insertError } = await supabase
         .from("clients")
-        .insert(payload);
+        .insert({ ...payload, ...(user ? { user_id: user.id } : {}) });
 
       if (insertError) throw insertError;
 

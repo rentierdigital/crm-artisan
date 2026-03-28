@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { JobSite } from "@/types/database";
 import Toast from "@/components/Toast";
 
@@ -36,6 +37,7 @@ function emptyLine(): LineItem {
 function NewQuoteContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const preselectedJobSiteId = searchParams.get("job_site_id") ?? "";
 
   const [jobSites, setJobSites] = useState<(JobSite & { client?: { name: string } })[]>([]);
@@ -162,7 +164,7 @@ function NewQuoteContent() {
 
     setIsSaving(true);
     try {
-      // Insert quote
+      // Insert quote — attach user_id
       const { data: quoteData, error: quoteError } = await supabase
         .from("quotes")
         .insert({
@@ -170,6 +172,7 @@ function NewQuoteContent() {
           job_site_id: jobSiteId,
           date,
           status: "draft",
+          ...(user ? { user_id: user.id } : {}),
         })
         .select("id")
         .single();
