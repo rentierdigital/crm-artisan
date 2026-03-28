@@ -23,7 +23,9 @@ A mini CRM for independent artisans (plumbers, electricians, carpenters, masons)
 - **Vercel** (Hosting, CI/CD)
 - **Tailwind CSS** (Styling)
 
-## Getting started
+## Setup
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/rentierdigital/crm-artisan.git
@@ -31,20 +33,79 @@ cd crm-artisan
 npm install
 ```
 
-Create a `.env.local` file with your Supabase credentials:
+### 2. Environment variables
 
-```
-NEXT_PUBLIC_SUPABASE_URL=your-project-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
-
-Run the development server:
+Copy the example file and fill in your values:
 
 ```bash
-npm run dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+You need:
+
+- **Supabase credentials**: Dashboard → Settings → API (URL, anon key, service role key)
+- **Stripe keys**: Dashboard → Developers → API keys (secret key, price ID)
+- **Stripe webhook secret**: Dashboard → Developers → Webhooks → signing secret
+
+See `.env.example` for the full list with comments.
+
+### 3. Supabase database
+
+Run the migrations in order in the Supabase SQL Editor:
+
+1. `supabase/migrations/000_create_tables.sql` — core tables (clients, job_sites, quotes, quote_items)
+2. `supabase/migrations/001_enable_rls.sql` — Row-Level Security policies
+3. `supabase/migrations/002_profiles_table.sql` — user profiles with subscription tracking
+
+### 4. Stripe setup
+
+1. Create a product and price in the Stripe Dashboard
+2. Set up a webhook endpoint pointing to `/api/stripe/webhook`
+3. Add the signing secret to your `.env.local` as `STRIPE_WEBHOOK_SECRET`
+
+For local development, use the Stripe CLI to forward webhooks:
+
+```bash
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+## Development
+
+```bash
+npm run dev          # Start dev server (http://localhost:3000)
+npm run build        # Production build
+npm start            # Start production server
+npm run lint         # Run ESLint
+npm test             # Run unit tests (Vitest)
+npm run test:watch   # Run tests in watch mode
+npm run test:e2e     # Run end-to-end tests (Playwright)
+```
+
+## Production Deployment
+
+### Vercel
+
+1. Import the repo in the Vercel Dashboard
+2. Add all environment variables from `.env.example` (use production values)
+3. Deploy — Vercel builds and deploys automatically on every push to `main`
+
+### Go-live checklist
+
+Before launching to real users, work through every item in [`docs/go-live-checklist.md`](docs/go-live-checklist.md). Key steps:
+
+- Switch Stripe from test to live keys
+- Verify RLS is enabled on all tables
+- Configure custom domain and verify SSL
+- Test the full user flow with a real card
+- Set up monitoring (Vercel alerts, Supabase dashboard, Stripe notifications)
+
+### Security headers
+
+The app sets the following security headers via `next.config.ts`:
+
+- `X-Frame-Options: DENY` — prevents clickjacking
+- `X-Content-Type-Options: nosniff` — prevents MIME sniffing
+- `Referrer-Policy: strict-origin-when-cross-origin` — limits referrer leaks
 
 ## Chapter tags
 
