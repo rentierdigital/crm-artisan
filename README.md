@@ -2,132 +2,84 @@
 
 Companion repo for **"Vibe Coding, For Real: From Idea to Live App, Step by Step"**.
 
-A mini CRM for independent artisans (plumbers, electricians, carpenters, masons) built entirely with AI, following the Blueprint Method described in the book.
-
-## Features
-
-- Client management (CRUD)
-- Job site tracking with status workflow
-- Quote generation with line items and PDF export
-- Authentication (email/password via Supabase Auth)
-- Multi-tenant data isolation (Row-Level Security)
-- Dashboard with metrics and recent activity
-- Stripe payments (premium tier)
-- Responsive design (mobile-first)
+A mini CRM for independent artisans (plumbers, electricians, carpenters, masons), built entirely with AI by following the Blueprint Method described in the book. The repo is a *proof of existence*: it shows that the prompts in the book actually produce a working app.
 
 ## Stack
 
-- **Next.js** (App Router, TypeScript)
-- **Supabase** (PostgreSQL, Auth, RLS)
+- **Next.js 16** (App Router, TypeScript)
+- **Supabase** (PostgreSQL, Auth, Row-Level Security)
 - **Stripe** (Checkout, Webhooks, Subscriptions)
-- **Vercel** (Hosting, CI/CD)
-- **Tailwind CSS** (Styling)
+- **Tailwind CSS 4** (Styling)
+- **Vitest + Playwright** (tests)
+- **Bun** (package manager + runtime)
 
-## Setup
+## Features
 
-### 1. Clone and install
+- Client CRUD
+- Job site tracking with status workflow
+- Quote generation with line items and PDF export
+- Email/password authentication via Supabase Auth
+- Multi-tenant data isolation (Row-Level Security)
+- Dashboard with metrics and recent activity
+- Stripe premium tier (test mode)
+
+## Setup (local)
+
+You'll need: [Bun](https://bun.sh), [Docker](https://orbstack.dev) (or compatible — for local Supabase), and the [Supabase CLI](https://supabase.com/docs/guides/cli).
 
 ```bash
 git clone https://github.com/rentierdigital/crm-artisan.git
 cd crm-artisan
-npm install
+bun install
+supabase start              # spins up local Postgres + Auth (Docker required)
+supabase status -o env      # copy ANON_KEY and SERVICE_ROLE_KEY into .env.local
+cp .env.example .env.local  # then fill in the keys above
+bun dev                     # http://localhost:3000
 ```
 
-### 2. Environment variables
+The migrations in `supabase/migrations/` apply automatically when `supabase start` runs.
 
-Copy the example file and fill in your values:
+## Tests
 
 ```bash
-cp .env.example .env.local
+bun test          # Vitest unit tests
+bun test:watch    # Vitest watch mode
+bun test:e2e      # Playwright e2e
 ```
 
-You need:
+## Feature tags, not chapter numbers
 
-- **Supabase credentials**: Dashboard → Settings → API (URL, anon key, service role key)
-- **Stripe keys**: Dashboard → Developers → API keys (secret key, price ID)
-- **Stripe webhook secret**: Dashboard → Developers → Webhooks → signing secret
+The book may evolve — new chapters, renumbering, illustrations. To avoid the repo becoming stale every time the book restructures, tags are named after **features**, not chapter numbers. Each tag marks the state after a major topic was added:
 
-See `.env.example` for the full list with comments.
+| Tag          | What it adds                                                |
+|--------------|-------------------------------------------------------------|
+| `setup`      | Next.js + TypeScript + Tailwind initialized                 |
+| `shell`      | Design system, sidebar navigation, page layout              |
+| `clients`    | Client CRUD with Supabase integration                       |
+| `quotes-pdf` | Job sites, quotes with line items, PDF export               |
+| `auth`       | Supabase Auth: login, signup, middleware, `user_id`         |
+| `rls`        | Row-Level Security policies + `user_id` filtering           |
+| `dashboard`  | Live dashboard with metrics                                 |
+| `payments`   | Stripe Checkout + webhooks (premium tier gating)            |
+| `production` | Production config, profiles migration, go-live checklist    |
+| `mvp`        | Latest snapshot (prompt templates + Lovable migration)      |
 
-### 3. Supabase database
+Check out any state with `git checkout <tag>`. Migrations are cumulative — if you've already applied later migrations to your local DB, earlier checkouts won't roll back the schema.
 
-Run the migrations in order in the Supabase SQL Editor:
+## What's in here
 
-1. `supabase/migrations/000_create_tables.sql` — core tables (clients, job_sites, quotes, quote_items)
-2. `supabase/migrations/001_enable_rls.sql` — Row-Level Security policies
-3. `supabase/migrations/002_profiles_table.sql` — user profiles with subscription tracking
-
-### 4. Stripe setup
-
-1. Create a product and price in the Stripe Dashboard
-2. Set up a webhook endpoint pointing to `/api/stripe/webhook`
-3. Add the signing secret to your `.env.local` as `STRIPE_WEBHOOK_SECRET`
-
-For local development, use the Stripe CLI to forward webhooks:
-
-```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-## Development
-
-```bash
-npm run dev          # Start dev server (http://localhost:3000)
-npm run build        # Production build
-npm start            # Start production server
-npm run lint         # Run ESLint
-npm test             # Run unit tests (Vitest)
-npm run test:watch   # Run tests in watch mode
-npm run test:e2e     # Run end-to-end tests (Playwright)
-```
-
-## Production Deployment
-
-### Vercel
-
-1. Import the repo in the Vercel Dashboard
-2. Add all environment variables from `.env.example` (use production values)
-3. Deploy — Vercel builds and deploys automatically on every push to `main`
-
-### Go-live checklist
-
-Before launching to real users, work through every item in [`docs/go-live-checklist.md`](docs/go-live-checklist.md). Key steps:
-
-- Switch Stripe from test to live keys
-- Verify RLS is enabled on all tables
-- Configure custom domain and verify SSL
-- Test the full user flow with a real card
-- Set up monitoring (Vercel alerts, Supabase dashboard, Stripe notifications)
-
-### Security headers
-
-The app sets the following security headers via `next.config.ts`:
-
-- `X-Frame-Options: DENY` — prevents clickjacking
-- `X-Content-Type-Options: nosniff` — prevents MIME sniffing
-- `Referrer-Policy: strict-origin-when-cross-origin` — limits referrer leaks
-
-## Chapter tags
-
-Each chapter of the book corresponds to a tag in this repo. You can check the state of the app at any point:
-
-```bash
-git checkout ch01-setup        # Hello world, deployed
-git checkout ch04-clients      # Client CRUD
-git checkout ch05-data-flows   # Job sites, quotes, PDF
-git checkout ch06-auth         # Authentication
-git checkout ch07-rls          # Row-Level Security
-git checkout ch08-testing      # Automated tests
-git checkout ch09-dashboard    # Dashboard and polish
-git checkout ch10-payments     # Stripe integration
-git checkout ch11-production   # Production config
-```
+- `src/app/` — Next.js App Router pages and route handlers
+- `src/components/` — UI components (Sidebar, modals, toast, etc.)
+- `src/lib/` — Supabase clients (server + browser + middleware), Stripe, validation, PDF generation
+- `src/__tests__/` — Vitest unit + integration tests
+- `e2e/` — Playwright end-to-end tests
+- `supabase/migrations/` — DB schema (tables, RLS policies, profiles trigger)
+- `prompts/all-prompts.md` — every prompt from the book, organized by topic
+- `docs/migration-from-lovable.md` — step-by-step guide to move a Lovable/Bolt prototype into this stack
 
 ## The book
 
-**Vibe Coding, For Real** teaches you how to build production software with AI, from idea to live app. No code to copy-paste. The book teaches the method and the prompts. This repo is the result.
-
-Available on Amazon KDP (paperback + Kindle).
+**Vibe Coding, For Real** teaches how to build production software with AI, from idea to live app. No code to copy-paste — the book teaches the method and the prompts. This repo is what those prompts produce.
 
 ## License
 
